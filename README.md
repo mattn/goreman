@@ -10,6 +10,9 @@ https://github.com/ddollar/foreman
 
 ## Usage
 
+Set `NO_COLOR` to a non-empty value to disable color in Goreman’s log prefixes.
+This does not change output produced by the managed processes.
+
     goreman start
 
 Will start all commands defined in the `Procfile` and display their outputs.
