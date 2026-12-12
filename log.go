@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"os"
 	"sync"
 	"time"
 
@@ -62,14 +63,19 @@ func (v *buffers) WriteTo(w io.Writer) (n int64, err error) {
 // the buffers.
 func (l *clogger) writeBuffers(line []byte) {
 	mutex.Lock()
-	fmt.Fprintf(out, "\x1b[%dm", colors[l.idx])
+	useColor := os.Getenv("NO_COLOR") == ""
+	if useColor {
+		fmt.Fprintf(out, "\x1b[%dm", colors[l.idx])
+	}
 	if *logTime {
 		now := time.Now().Format("15:04:05")
 		fmt.Fprintf(out, "%s %*s | ", now, maxProcNameLength, l.name)
 	} else {
 		fmt.Fprintf(out, "%*s | ", maxProcNameLength, l.name)
 	}
-	fmt.Fprintf(out, "\x1b[m")
+	if useColor {
+		fmt.Fprint(out, "\x1b[m")
+	}
 	l.buffers = append(l.buffers, line)
 	l.buffers.WriteTo(out)
 	l.buffers = l.buffers[0:0]
