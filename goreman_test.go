@@ -313,3 +313,46 @@ web4: sleep 10
 	}
 	sc <- os.Interrupt
 }
+
+func TestStartServerIPv6Addr(t *testing.T) {
+	ln, err := net.Listen("tcp", "[::1]:0")
+	if err != nil {
+		t.Skipf("IPv6 loopback not available: %v", err)
+	}
+	ln.Close()
+
+	for i, addr := range []string{"::1", "[::1]"} {
+		t.Run(addr, func(t *testing.T) {
+			t.Setenv("GOREMAN_RPC_ADDR", addr)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+
+			port := uint(18557 + i)
+			errCh := make(chan error, 1)
+			go func() {
+				errCh <- startServer(ctx, make(chan *rpcMessage, 1), port)
+			}()
+
+			target := fmt.Sprintf("[::1]:%d", port)
+			deadline := time.Now().Add(2 * time.Second)
+			for {
+				select {
+				case err := <-errCh:
+					t.Fatalf("startServer returned early: %v", err)
+				default:
+				}
+				conn, err := net.Dial("tcp", target)
+				if err == nil {
+					conn.Close()
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("RPC server did not accept connections on %s: %v", target, err)
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			cancel()
+			<-errCh
+		})
+	}
+}

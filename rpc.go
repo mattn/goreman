@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net"
 	"net/rpc"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -169,7 +171,10 @@ func startServer(ctx context.Context, rpcChan chan<- *rpcMessage, listenPort uin
 	if err := rpcServer.Register(gm); err != nil {
 		return err
 	}
-	server, err := net.Listen("tcp", fmt.Sprintf("%s:%d", defaultAddr(), listenPort))
+	// JoinHostPort brackets bare IPv6 addresses; also accept ones that are
+	// already bracketed.
+	host := strings.TrimSuffix(strings.TrimPrefix(defaultAddr(), "["), "]")
+	server, err := net.Listen("tcp", net.JoinHostPort(host, strconv.FormatUint(uint64(listenPort), 10)))
 	if err != nil {
 		return err
 	}
