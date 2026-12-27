@@ -160,6 +160,30 @@ web1: sleep 0.2
 	}
 }
 
+func TestPortIncrement(t *testing.T) {
+	previousProcs, previousMax, previousIncrement := procs, maxProcNameLength, *portIncrement
+	t.Cleanup(func() {
+		procs, maxProcNameLength, *portIncrement = previousProcs, previousMax, previousIncrement
+	})
+
+	path := filepath.Join(t.TempDir(), "Procfile")
+	if err := os.WriteFile(path, []byte("web: web\nworker: worker\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want uint) {
+		t.Helper()
+		if err := readProcfile(&config{Procfile: path, BasePort: 5000}); err != nil {
+			t.Fatal(err)
+		}
+		if procs[0].port != 5000 || procs[1].port != want {
+			t.Fatalf("got ports %d and %d, want 5000 and %d", procs[0].port, procs[1].port, want)
+		}
+	}
+	check(5100)
+	*portIncrement = 2
+	check(5002)
+}
+
 func TestGoremanReleasesRPCPort(t *testing.T) {
 	f, err := os.CreateTemp("", "")
 	if err != nil {
