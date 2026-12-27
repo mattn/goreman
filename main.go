@@ -90,6 +90,7 @@ var basedir = flag.String("basedir", "", "base directory")
 
 // base of port numbers for app
 var baseport = flag.Uint("b", 5000, "base number of port")
+var portIncrement = flag.Uint("port-increment", 100, "increment between subprocess PORT values")
 
 var setPorts = flag.Bool("set-ports", true, "False to avoid setting PORT env var for each subprocess")
 
@@ -172,7 +173,7 @@ func readProcfile(cfg *config) error {
 		if *setPorts {
 			proc.setPort = true
 			proc.port = cfg.BasePort
-			cfg.BasePort += 100
+			cfg.BasePort += *portIncrement
 		}
 		proc.cond = sync.NewCond(&proc.mu)
 		procs = append(procs, proc)
